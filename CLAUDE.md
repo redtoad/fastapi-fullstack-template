@@ -29,6 +29,13 @@ cd backend && uv run pytest tests/test_weather.py -v
 # Lint / format
 uv run ruff check backend/
 uv run ruff format backend/
+
+# Alembic migrations (run from repo root; alembic.ini is in backend/)
+uv run alembic revision --autogenerate -m "describe change"
+uv run alembic upgrade head
+uv run alembic downgrade -1
+# Generate SQL without connecting to DB (useful locally without a running DB)
+uv run alembic upgrade head --sql
 ```
 
 ### Architecture
@@ -43,6 +50,8 @@ The source root is `backend/src/`, which is added to `PYTHONPATH` — all import
 ### Key conventions
 
 - **Database**: SQLModel (SQLAlchemy + Pydantic hybrid). Use `SessionDep` as a route parameter type instead of calling `get_db()` directly.
+- **Migrations**: Alembic manages the schema. `backend/alembic/env.py` imports `settings` and `SQLModel.metadata` — add new `table=True` models to the import block at the top of `env.py` so autogenerate picks them up. Run `alembic upgrade head` to apply.
+- **Prestart**: `backend/scripts/prestart.sh` waits for the DB (via `src/backend_pre_start.py` with tenacity retry) then runs `alembic upgrade head`. In Docker Compose the dedicated `prestart` service runs this before the `backend` service starts.
 - **Settings**: Never instantiate `Settings()` directly in feature code — always import the module-level `settings` singleton from `core.config`.
 - **SQLModel models**: Must be imported before `init_db()` runs so SQLModel registers relationships correctly (see comment in `db.py`).
 - **Tests**: `conftest.py` sets up a session-scoped DB fixture and a module-scoped `TestClient`. The DB uses the same engine as production (configure a test DB via `.env` or environment overrides).

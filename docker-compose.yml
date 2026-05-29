@@ -1,4 +1,31 @@
 services:
+  db:
+    image: postgres:18
+    restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      retries: 5
+      start_period: 30s
+      timeout: 10s
+    volumes:
+      - app-db-data:/var/lib/postgresql/data/pgdata
+    env_file: .env
+    environment:
+      PGDATA: /var/lib/postgresql/data/pgdata
+
+  prestart:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: bash scripts/prestart.sh
+    env_file: .env
+    environment:
+      FRONTEND_URL: "http://localhost"
+    depends_on:
+      db:
+        condition: service_healthy
+
   backend:
     build:
       context: .
@@ -8,6 +35,16 @@ services:
     env_file: .env
     environment:
       FRONTEND_URL: "http://localhost"
+    depends_on:
+      db:
+        condition: service_healthy
+      prestart:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/weather?lat=0&lon=0"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     develop:
       watch:
         - action: sync
@@ -23,4 +60,8 @@ services:
     ports:
       - "80:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+
+volumes:
+  app-db-data:

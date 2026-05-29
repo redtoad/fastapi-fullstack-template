@@ -25,6 +25,10 @@ WORKDIR /app
 COPY --from=builder /app/.venv /app/.venv
 COPY --from=builder /app/backend/src /app/src
 
+COPY backend/alembic.ini ./alembic.ini
+COPY backend/alembic/ ./alembic/
+COPY backend/scripts/ ./scripts/
+
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONPATH="/app/src"
 
