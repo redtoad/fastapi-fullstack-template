@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.svelte-kit/
+src/**/*.test.js
+src/test-setup.js
+.git/
+.gitignore
+README.md

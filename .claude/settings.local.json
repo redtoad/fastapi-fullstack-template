@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//Users/srahlf/.claude/plugins/cache/claude-plugins-official/superpowers/5.1.0/skills/subagent-driven-development/**)",
+      "Bash(uv run *)",
+      "Bash(python3 -c \"import sys; print\\('\\\\n'.join\\(sys.path\\)\\)\")",
+      "Bash(python -m pytest backend/tests/test_config.py -v)",
+      "Bash(uv add *)",
+      "Bash(npm install *)",
+      "Bash(timeout 10 npm run dev -- --port 5173)",
+      "Bash(npm run *)",
+      "Bash(npm test *)",
+      "Bash(node *)",
+      "Bash(docker build *)",
+      "Bash(docker info *)",
+      "Bash(docker compose *)"
+    ],
+    "deny": [
+      "Read(.env)"
+    ]
+  }
+}

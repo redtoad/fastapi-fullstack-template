@@ -1,0 +1,68 @@
+from typing import Annotated
+
+import httpx
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel
+
+from core.config import settings
+
+router = APIRouter()
+
+
+class WeatherResponse(BaseModel):
+    city: str
+    country: str
+    condition: str
+    icon: str
+    temp_c: float
+    feels_like_c: float
+    temp_min_c: float
+    temp_max_c: float
+    humidity: int
+    wind_kph: float
+    sunrise: int
+    sunset: int
+
+
+@router.get("/weather", response_model=WeatherResponse)
+async def get_weather(
+    lat: Annotated[float, Query(ge=-90, le=90)],
+    lon: Annotated[float, Query(ge=-180, le=180)],
+) -> WeatherResponse:
+    url = "https://api.openweathermap.org/data/2.5/weather"
+    params = {
+        "lat": lat,
+        "lon": lon,
+        "appid": settings.OPENWEATHERMAP_API_KEY.get_secret_value(),
+        "units": "metric",
+    }
+
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            response = await client.get(url, params=params)
+    except httpx.TimeoutException:
+        raise HTTPException(status_code=504, detail="Weather service timed out")
+    except httpx.RequestError:
+        raise HTTPException(status_code=502, detail="Weather service unavailable")
+
+    if response.status_code != 200:
+        raise HTTPException(status_code=502, detail="Weather service error")
+
+    data = response.json()
+    try:
+        return WeatherResponse(
+            city=data["name"],
+            country=data["sys"]["country"],
+            condition=data["weather"][0]["description"].title(),
+            icon=data["weather"][0]["icon"],
+            temp_c=data["main"]["temp"],
+            feels_like_c=data["main"]["feels_like"],
+            temp_min_c=data["main"]["temp_min"],
+            temp_max_c=data["main"]["temp_max"],
+            humidity=data["main"]["humidity"],
+            wind_kph=round(data["wind"]["speed"] * 3.6, 1),
+            sunrise=data["sys"]["sunrise"],
+            sunset=data["sys"]["sunset"],
+        )
+    except (KeyError, IndexError, TypeError):
+        raise HTTPException(status_code=502, detail="Unexpected response from weather service")
