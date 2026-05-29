@@ -17,18 +17,33 @@ class WeatherFetch(SQLModel, table=True):
 
     __tablename__ = "weather_fetch"
 
-    city: str = Field(primary_key=True)     # city name as returned by OpenWeatherMap
-    country: str = Field(primary_key=True)  # ISO 3166-1 alpha-2 code, e.g. "DE"
-    condition: str                           # weather description, title-cased
-    icon: str                                # OWM icon code for the current weather condition
-    temp_c: float                            # current temperature in °C
-    feels_like_c: float                      # perceived temperature in °C
-    temp_min_c: float                        # daily minimum temperature in °C
-    temp_max_c: float                        # daily maximum temperature in °C
-    humidity: int                            # relative humidity 0–100 %
-    wind_kph: float                          # wind speed in km/h
-    sunrise: int                             # Unix timestamp (UTC)
-    sunset: int                              # Unix timestamp (UTC)
-    lat: float                               # latitude of the request that produced this row
-    lon: float                               # longitude of the request that produced this row
-    fetched_at: datetime = Field(default_factory=_now_utc)  # UTC timestamp of the last successful fetch
+    # city name as returned by OpenWeatherMap
+    city: str = Field(primary_key=True)
+    # ISO 3166-1 alpha-2 code, e.g. "DE"
+    country: str = Field(primary_key=True)
+    # weather description, title-cased
+    condition: str
+    # OWM icon code for the current weather condition
+    icon: str
+    # current temperature in °C
+    temp_c: float
+    # perceived temperature in °C
+    feels_like_c: float
+    # daily minimum temperature in °C
+    temp_min_c: float
+    # daily maximum temperature in °C
+    temp_max_c: float
+    # relative humidity 0–100 %
+    humidity: int
+    # wind speed in km/h
+    wind_kph: float
+    # Unix timestamp (UTC)
+    sunrise: int
+    # Unix timestamp (UTC)
+    sunset: int
+    # latitude of the request that produced this row
+    lat: float
+    # longitude of the request that produced this row
+    lon: float
+    # UTC timestamp of the last successful fetch
+    fetched_at: datetime = Field(default_factory=_now_utc)
