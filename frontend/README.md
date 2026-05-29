@@ -1,43 +1,54 @@
-# Svelte + Vite
+# Frontend
 
-This template should help get you started developing with Svelte in Vite.
+Svelte 5 single-page app. Requests GPS location on mount, calls the backend weather API, and renders a weather card.
 
-## Recommended IDE Setup
+## Setup
 
-[VS Code](https://code.visualstudio.com/) + [Svelte](https://marketplace.visualstudio.com/items?itemName=svelte.svelte-vscode).
+```bash
+cd frontend
+npm install
 
-## Need an official Svelte framework?
+# Ensure ../.env exists with BACKEND_URL set (see root README)
+npm run dev
+```
 
-Check out [SvelteKit](https://github.com/sveltejs/kit#readme), which is also powered by Vite. Deploy anywhere with its serverless-first approach and adapt to various platforms, with out of the box support for TypeScript, SCSS, and Less, and easily-added support for mdsvex, GraphQL, PostCSS, Tailwind CSS, and more.
+App starts at <http://localhost:5173>. The backend must be running separately (see backend README or use `docker compose`).
 
-## Technical considerations
+## Testing
 
-**Why use this over SvelteKit?**
+```bash
+npm test           # run Vitest in watch mode
+npm run coverage   # generate coverage report
+```
 
-- It brings its own routing solution which might not be preferable for some users.
-- It is first and foremost a framework that just happens to use Vite under the hood, not a Vite app.
+Tests use Vitest + @testing-library/svelte with jsdom. `navigator.geolocation` and `fetch` are stubbed per test — no real network calls or GPS required.
 
-This template contains as little as possible to get started with Vite + Svelte, while taking into account the developer experience with regards to HMR and intellisense. It demonstrates capabilities on par with the other `create-vite` templates and is a good starting point for beginners dipping their toes into a Vite + Svelte project.
+## Building for production
 
-Should you later need the extended capabilities and extensibility provided by SvelteKit, the template has been structured similarly to SvelteKit so that it is easy to migrate.
+```bash
+npm run build      # output in dist/
+```
 
-**Why include `.vscode/extensions.json`?**
+`BACKEND_URL` is read from `../.env` at build time and baked into the JS bundle by Vite. When building the Docker image, pass it as a build arg:
 
-Other templates indirectly recommend extensions via the README, but this file allows VS Code to prompt the user to install the recommended extension upon opening the project.
+```bash
+docker build --build-arg BACKEND_URL=https://api.example.com -f Dockerfile .
+```
 
-**Why enable `checkJs` in the JS template?**
+## Environment variables
 
-It is likely that most cases of changing variable types in runtime are likely to be accidental, rather than deliberate. This provides advanced typechecking out of the box. Should you like to take advantage of the dynamically-typed nature of JavaScript, it is trivial to change the configuration.
+All env vars live in the repo-root `.env`. Vite exposes variables prefixed with `VITE_` or `BACKEND_` to the browser. Only `BACKEND_URL` is currently used:
 
-**Why is HMR not preserving my local component state?**
+```bash
+BACKEND_URL=http://localhost:8000   # base URL for API calls
+```
 
-HMR state preservation comes with a number of gotchas! It has been disabled by default in both `svelte-hmr` and `@sveltejs/vite-plugin-svelte` due to its often surprising behavior. You can read the details [here](https://github.com/sveltejs/svelte-hmr/tree/master/packages/svelte-hmr#preservation-of-local-state).
+## Source layout
 
-If you have state that's important to retain within a component, consider creating an external store which would not be replaced by HMR.
-
-```js
-// store.js
-// An extremely simple external store
-import { writable } from 'svelte/store'
-export default writable(0)
+```
+src/
+├── App.svelte      # all UI logic — locating / fetching / data / error states
+├── App.test.js     # Vitest tests
+├── test-setup.js   # @testing-library/jest-dom matchers
+└── main.js         # mounts App
 ```

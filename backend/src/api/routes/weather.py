@@ -19,18 +19,18 @@ class WeatherResponse(BaseModel):
     are Unix timestamps (UTC).
     """
 
-    city: str
-    country: str
-    condition: str
-    icon: str
-    temp_c: float
-    feels_like_c: float
-    temp_min_c: float
-    temp_max_c: float
-    humidity: int
-    wind_kph: float
-    sunrise: int
-    sunset: int
+    city: str                # city name as returned by OpenWeatherMap
+    country: str             # ISO 3166-1 alpha-2 code, e.g. "DE"
+    condition: str           # weather description, title-cased, e.g. "Scattered Clouds"
+    icon: str                # OWM icon code; render via openweathermap.org/img/wn/{icon}@2x.png
+    temp_c: float            # current temperature in °C
+    feels_like_c: float      # perceived temperature in °C
+    temp_min_c: float        # daily minimum temperature in °C
+    temp_max_c: float        # daily maximum temperature in °C
+    humidity: int            # relative humidity 0–100 %
+    wind_kph: float          # wind speed in km/h
+    sunrise: int             # Unix timestamp (UTC)
+    sunset: int              # Unix timestamp (UTC)
 
 
 @router.get("/weather", response_model=WeatherResponse)

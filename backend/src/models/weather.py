@@ -17,18 +17,18 @@ class WeatherFetch(SQLModel, table=True):
 
     __tablename__ = "weather_fetch"
 
-    city: str = Field(primary_key=True)
-    country: str = Field(primary_key=True)
-    condition: str
-    icon: str
-    temp_c: float
-    feels_like_c: float
-    temp_min_c: float
-    temp_max_c: float
-    humidity: int
-    wind_kph: float
-    sunrise: int
-    sunset: int
-    lat: float
-    lon: float
-    fetched_at: datetime = Field(default_factory=_now_utc)
+    city: str = Field(primary_key=True)     # city name as returned by OpenWeatherMap
+    country: str = Field(primary_key=True)  # ISO 3166-1 alpha-2 code, e.g. "DE"
+    condition: str                           # weather description, title-cased
+    icon: str                                # OWM icon code for the current weather condition
+    temp_c: float                            # current temperature in °C
+    feels_like_c: float                      # perceived temperature in °C
+    temp_min_c: float                        # daily minimum temperature in °C
+    temp_max_c: float                        # daily maximum temperature in °C
+    humidity: int                            # relative humidity 0–100 %
+    wind_kph: float                          # wind speed in km/h
+    sunrise: int                             # Unix timestamp (UTC)
+    sunset: int                              # Unix timestamp (UTC)
+    lat: float                               # latitude of the request that produced this row
+    lon: float                               # longitude of the request that produced this row
+    fetched_at: datetime = Field(default_factory=_now_utc)  # UTC timestamp of the last successful fetch
