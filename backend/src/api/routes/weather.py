@@ -4,6 +4,7 @@ from typing import Annotated
 import httpx
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
+from sqlmodel import select
 
 from api.dependencies import SessionDep
 from core.config import settings
@@ -44,6 +45,21 @@ class WeatherResponse(BaseModel):
     sunrise: int
     # Unix timestamp (UTC)
     sunset: int
+
+
+class HistoryEntry(BaseModel):
+    city: str
+    country: str
+    condition: str
+    icon: str
+    temp_c: float
+    fetched_at: datetime
+
+
+@router.get("/weather/history", response_model=list[HistoryEntry])
+def get_weather_history(session: SessionDep) -> list[HistoryEntry]:
+    rows = session.exec(select(WeatherFetch).order_by(WeatherFetch.fetched_at.desc())).all()
+    return [HistoryEntry(**r.model_dump()) for r in rows]
 
 
 @router.get("/weather", response_model=WeatherResponse)
