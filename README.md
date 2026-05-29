@@ -5,9 +5,9 @@ A minimal fullstack weather app: a Svelte 5 frontend sends the user's GPS locati
 ## Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│ Browser                                                         │
-│                                                                 │
+┌────────────────────────────────────────────────────────────────┐
+│ Browser                                                        │
+│                                                                │
 │  ┌─────────────────────────────────────────────────────────┐   │
 │  │ Svelte 5 SPA  (nginx :80 in Docker, :5173 locally)      │   │
 │  │                                                         │   │
@@ -15,30 +15,30 @@ A minimal fullstack weather app: a Svelte 5 frontend sends the user's GPS locati
 │  │  2. GET /api/v1/weather?lat=…&lon=…                     │   │
 │  │  3. Render weather card (or error state + retry)        │   │
 │  └──────────────────────────┬──────────────────────────────┘   │
-└─────────────────────────────│───────────────────────────────────┘
+└─────────────────────────────│──────────────────────────────────┘
                               │ HTTP (BACKEND_URL)
                               ▼
-┌─────────────────────────────────────────────────────────────────┐
-│ FastAPI  (uvicorn :8000)                                        │
-│                                                                 │
-│  GET /api/v1/weather?lat&lon                                    │
-│    │                                                            │
-│    ├─► httpx ──► api.openweathermap.org/data/2.5/weather        │
-│    │             (10 s timeout, metric units)                   │
-│    │                                                            │
+┌────────────────────────────────────────────────────────────────┐
+│ FastAPI  (uvicorn :8000)                                       │
+│                                                                │
+│  GET /api/v1/weather?lat&lon                                   │
+│    │                                                           │
+│    ├─► httpx ──► api.openweathermap.org/data/2.5/weather       │
+│    │             (10 s timeout, metric units)                  │
+│    │                                                           │
 │    └─► SQLModel upsert ──► PostgreSQL                          │
-│         weather_fetch (city, country) PK                        │
-│         — only written on success; errors leave row intact      │
-│                                                                 │
-│  Prestart (runs before server on every deploy)                  │
-│    tenacity retry until DB ready  →  alembic upgrade head       │
-└──────────────────────────────────┬──────────────────────────────┘
+│         weather_fetch (city, country) PK                       │
+│         — only written on success; errors leave row intact     │
+│                                                                │
+│  Prestart (runs before server on every deploy)                 │
+│    tenacity retry until DB ready  →  alembic upgrade head      │
+└──────────────────────────────────┬─────────────────────────────┘
                                    │
                                    ▼
                      ┌─────────────────────────┐
-                     │ PostgreSQL :5432         │
-                     │  table: weather_fetch    │
-                     │  PK: (city, country)     │
+                     │ PostgreSQL :5432        │
+                     │  table: weather_fetch   │
+                     │  PK: (city, country)    │
                      └─────────────────────────┘
 ```
 
@@ -80,15 +80,16 @@ cd fastapi-fullstack-template
 cp .env.sample .env
 ```
 
-Edit `.env` and fill in the required values:
+Edit `.env` — the fields below are required:
 
 ```bash
-POSTGRES_HOST=localhost          # or "db" when running via docker compose
+POSTGRES_HOST=db                 # use "db" for docker compose, "localhost" for local dev
+POSTGRES_PORT=5432
 POSTGRES_USER=postgres
-POSTGRES_PASSWORD=yourpassword
+POSTGRES_PASSWORD=postgres       # must be non-empty — Postgres refuses to start without it
 POSTGRES_DB=app
-OPENWEATHERMAP_API_KEY=<your key>
-OPENAI_API_KEY=<your key>        # reserved for future use
+OPENWEATHERMAP_API_KEY=<your key>   # https://openweathermap.org/appid
+OPENAI_API_KEY=<your key>           # reserved for future use
 FRONTEND_URL=http://localhost:5173
 BACKEND_URL=http://localhost:8000
 ```
