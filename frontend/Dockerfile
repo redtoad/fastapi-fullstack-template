@@ -20,4 +20,4 @@ COPY nginx.conf /etc/nginx/templates/default.conf.template
 # Override NGINX_BACKEND_URL to point at a different backend (e.g. local dev).
 ENV NGINX_BACKEND_URL=http://backend:8000
 
-EXPOSE 80
+EXPOSE 8080

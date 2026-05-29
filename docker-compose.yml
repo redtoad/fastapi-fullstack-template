@@ -52,7 +52,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
     ports:
-      - "80:80"
+      - "8080:8080"
     # NGINX_BACKEND_URL defaults to http://backend:8000 in the image.
     # Override here only if the backend is reachable under a different name.
     depends_on:
