@@ -2,6 +2,8 @@
 
 Opinionated starting point for a fullstack web app. The sample feature (a weather card) is throwaway — the architecture is the point.
 
+![](screenshot.png "Screenshot of the weather app")
+
 ## What this template gives you
 
 | Concern | Solution |
