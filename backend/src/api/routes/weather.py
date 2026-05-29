@@ -1,10 +1,13 @@
+from datetime import datetime, timezone
 from typing import Annotated
 
 import httpx
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
+from api.dependencies import SessionDep
 from core.config import settings
+from models.weather import WeatherFetch
 
 router = APIRouter()
 
@@ -28,6 +31,7 @@ class WeatherResponse(BaseModel):
 async def get_weather(
     lat: Annotated[float, Query(ge=-90, le=90)],
     lon: Annotated[float, Query(ge=-180, le=180)],
+    session: SessionDep,
 ) -> WeatherResponse:
     url = "https://api.openweathermap.org/data/2.5/weather"
     params = {
@@ -50,7 +54,7 @@ async def get_weather(
 
     data = response.json()
     try:
-        return WeatherResponse(
+        result = WeatherResponse(
             city=data["name"],
             country=data["sys"]["country"],
             condition=data["weather"][0]["description"].title(),
@@ -66,3 +70,17 @@ async def get_weather(
         )
     except (KeyError, IndexError, TypeError):
         raise HTTPException(status_code=502, detail="Unexpected response from weather service")
+
+    fetch = session.get(WeatherFetch, (result.city, result.country))
+    if fetch is None:
+        fetch = WeatherFetch(lat=lat, lon=lon, **result.model_dump())
+        session.add(fetch)
+    else:
+        for field, value in result.model_dump().items():
+            setattr(fetch, field, value)
+        fetch.lat = lat
+        fetch.lon = lon
+        fetch.fetched_at = datetime.now(timezone.utc)
+    session.commit()
+
+    return result

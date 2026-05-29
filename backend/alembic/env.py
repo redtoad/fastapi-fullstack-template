@@ -19,7 +19,7 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 # Import all models here so SQLModel registers their metadata before autogenerate.
-# Example: from models.user import User  # noqa: F401
+from models.weather import WeatherFetch  # noqa: F401
 
 target_metadata = SQLModel.metadata
 
