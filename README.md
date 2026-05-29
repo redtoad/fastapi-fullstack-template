@@ -1,232 +1,151 @@
-
 # FastAPI Fullstack Template
 
-A minimal fullstack weather app: a Svelte 5 frontend sends the user's GPS location to a FastAPI backend, which proxies OpenWeatherMap and persists the last fetch per city in PostgreSQL.
-![](screenshot.png)
+Opinionated starting point for a fullstack web app. The sample feature (a weather card) is throwaway — the architecture is the point.
+
+## What this template gives you
+
+| Concern | Solution |
+|---|---|
+| Backend | FastAPI + SQLModel + Alembic, structured for growth |
+| Database | PostgreSQL with prestart readiness check and migration on deploy |
+| Backend tests | pytest + respx; SQLite in-memory via dependency override — no Postgres needed |
+| Frontend | Svelte 5 + Vite, built to static files |
+| Frontend tests | Vitest + @testing-library/svelte |
+| Serving | nginx reverse-proxies `/api` to the backend; serves static files on `:8080` |
+| Dev experience | Vite dev server proxies `/api` locally; shared `.env` for both frontend and backend |
+| Packaging | uv workspace monorepo; multi-stage Docker builds for backend and frontend |
+| Orchestration | Docker Compose with health checks and ordered startup |
 
 ## Architecture
 
 ```
-┌────────────────────────────────────────────────────────────────┐
-│ Browser                                                        │
-│                                                                │
-│  ┌─────────────────────────────────────────────────────────┐   │
-│  │ Svelte 5 SPA  (nginx :8080 in Docker, :5173 locally)     │   │
-│  │                                                         │   │
-│  │  1. navigator.geolocation.getCurrentPosition()          │   │
-│  │  2. GET /api/v1/weather?lat=…&lon=…                     │   │
-│  │  3. Render weather card (or error state + retry)        │   │
-│  └──────────────────────────┬──────────────────────────────┘   │
-└─────────────────────────────│──────────────────────────────────┘
-                              │ HTTP  (/api proxied by nginx)
-                              ▼
-┌────────────────────────────────────────────────────────────────┐
-│ FastAPI  (uvicorn :8000)                                       │
-│                                                                │
-│  GET /api/v1/weather?lat&lon                                   │
-│    │                                                           │
-│    ├─► httpx ──► api.openweathermap.org/data/2.5/weather       │
-│    │             (10 s timeout, metric units)                  │
-│    │                                                           │
-│    └─► SQLModel upsert ──► PostgreSQL                          │
-│         weather_fetch (city, country) PK                       │
-│         — only written on success; errors leave row intact     │
-│                                                                │
-│  Prestart (runs before server on every deploy)                 │
-│    tenacity retry until DB ready  →  alembic upgrade head      │
-└──────────────────────────────────┬─────────────────────────────┘
-                                   │
-                                   ▼
-                     ┌─────────────────────────┐
-                     │ PostgreSQL :5432        │
-                     │  table: weather_fetch   │
-                     │  PK: (city, country)    │
-                     └─────────────────────────┘
+Browser
+  │
+  ▼
+nginx :8080  ──/api/──►  FastAPI :8000  ──►  PostgreSQL :5432
+  │                           │
+  ▼                           ▼
+static files               Alembic migrations run at prestart
+(Svelte build)             SQLModel models, pydantic-settings config
 ```
 
-**Request flow:** browser → Svelte → FastAPI → OpenWeatherMap + PostgreSQL
+**Docker Compose startup order:**
+1. `db` — PostgreSQL (healthcheck: `pg_isready`)
+2. `prestart` — waits for DB, runs `alembic upgrade head`, exits
+3. `backend` — FastAPI via uvicorn (waits for prestart)
+4. `frontend` — nginx (waits for backend healthcheck)
 
-**Error handling:**
-- GPS denied / unavailable → error card with retry
-- OWM timeout (>10 s) → 504
-- OWM unreachable / bad status → 502
-- Malformed OWM response → 502
-- All errors leave the last successful DB row untouched
+**Local dev:** Vite dev server proxies `/api` → `BACKEND_URL` from `.env`. No nginx needed.
 
 ## Stack
 
 | Layer | Tech |
 |---|---|
-| Frontend | Svelte 5, Vite, plain CSS |
-| Backend | FastAPI, SQLModel, httpx, Alembic |
-| Database | PostgreSQL 18 (psycopg3 driver) |
+| Backend | FastAPI, SQLModel, httpx, Alembic, pydantic-settings |
+| Database | PostgreSQL 18, psycopg3 |
 | Package manager | uv (workspace monorepo) |
-| Tests (backend) | pytest, respx, SQLite in-memory |
-| Tests (frontend) | Vitest, @testing-library/svelte |
-| Container | Docker, nginx, docker compose |
+| Backend tests | pytest, respx, SQLite in-memory |
+| Frontend | Svelte 5, Vite, plain CSS |
+| Frontend tests | Vitest, @testing-library/svelte |
+| Container | Docker, nginx, Docker Compose |
 
 ## Quickstart
 
 ### Prerequisites
 
-- [uv](https://docs.astral.sh/uv/getting-started/installation/) — Python package manager
-- [Node.js 22+](https://nodejs.org/) and npm
-- [Docker](https://docs.docker.com/get-docker/) (for the compose workflow)
-- OpenWeatherMap API key — free tier at <https://openweathermap.org/appid>
+- [uv](https://docs.astral.sh/uv/getting-started/installation/)
+- Node.js 22+ and npm
+- Docker (for the compose workflow)
 
-### 1. Clone and configure
+### 1. Configure
 
 ```bash
-git clone <repo-url>
-cd fastapi-fullstack-template
 cp .env.sample .env
+# edit .env — set POSTGRES_PASSWORD and any API keys your feature needs
 ```
 
-Edit `.env` — the fields below are required:
-
-```bash
-POSTGRES_HOST=db                 # use "db" for docker compose, "localhost" for local dev
-POSTGRES_PORT=5432
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=postgres       # must be non-empty — Postgres refuses to start without it
-POSTGRES_DB=app
-OPENWEATHERMAP_API_KEY=<your key>   # https://openweathermap.org/appid
-OPENAI_API_KEY=<your key>           # reserved for future use
-BACKEND_URL=http://localhost:8000   # used by Vite dev server proxy (local dev only)
-```
-
-### 2a. Run with Docker Compose (recommended)
+### 2a. Docker Compose
 
 ```bash
 docker compose up --build
 ```
 
-This starts four services in order:
-1. **db** — PostgreSQL (waits for healthy)
-2. **prestart** — waits for DB, runs `alembic upgrade head`
-3. **backend** — FastAPI on port 8000 (waits for prestart to complete)
-4. **frontend** — nginx on port 8080; proxies `/api` to the backend internally
+Frontend at <http://localhost:8080>, backend at <http://localhost:8000>.
 
-Open <http://localhost:8080> — allow location access when prompted.
-
-For backend hot-reload during development, use:
-
-```bash
-docker compose up db -d          # just the database
-uv run --directory backend fastapi dev src/main.py
-cd frontend && npm run dev
-```
-
-### 2b. Run locally without Docker
+### 2b. Local (no Docker)
 
 Start PostgreSQL separately, then:
 
 ```bash
-# Install backend dependencies
 uv sync
-
-# Run Alembic migrations
 uv run alembic upgrade head
+uv run --directory backend fastapi dev src/main.py   # terminal 1
 
-# Start backend (hot-reload)
-uv run --directory backend fastapi dev src/main.py
-
-# In another terminal — start frontend (hot-reload)
-cd frontend && npm install && npm run dev
+cd frontend && npm install && npm run dev              # terminal 2
 ```
 
-Open <http://localhost:5173>.
+Frontend at <http://localhost:5173>.
 
 ## Project layout
 
 ```
 .
-├── .env                        # secrets — gitignored
 ├── .env.sample                 # copy to .env and fill in
 ├── docker-compose.yml
 ├── pyproject.toml              # uv workspace root
-├── uv.lock
 │
 ├── backend/
 │   ├── alembic/                # migration scripts
-│   │   └── versions/
 │   ├── alembic.ini
-│   ├── scripts/
-│   │   └── prestart.sh         # DB-ready wait + alembic upgrade head
+│   ├── scripts/prestart.sh     # DB-ready wait + alembic upgrade head
 │   ├── src/
 │   │   ├── main.py             # FastAPI app, CORS, router includes
-│   │   ├── backend_pre_start.py
+│   │   ├── backend_pre_start.py  # tenacity retry until DB accepts connections
 │   │   ├── api/
-│   │   │   ├── dependencies.py # SessionDep
-│   │   │   └── routes/
-│   │   │       └── weather.py  # GET /api/v1/weather
+│   │   │   ├── dependencies.py   # SessionDep (injected DB session)
+│   │   │   └── routes/           # one file per router
 │   │   ├── core/
-│   │   │   ├── config.py       # Settings (pydantic-settings)
-│   │   │   └── db.py           # SQLAlchemy engine
-│   │   └── models/
-│   │       └── weather.py      # WeatherFetch table model
+│   │   │   ├── config.py         # Settings via pydantic-settings + .env
+│   │   │   └── db.py             # SQLAlchemy engine
+│   │   └── models/               # SQLModel table models
 │   └── tests/
+│       └── conftest.py           # SQLite in-memory engine, dependency override
 │
 └── frontend/
+    ├── nginx.conf              # /api proxy + SPA fallback; NGINX_BACKEND_URL via envsubst
+    ├── Dockerfile              # node builder → nginx:alpine
     └── src/
-        ├── App.svelte           # single-page app, all UI logic
+        ├── App.svelte
         └── App.test.js
 ```
 
-## Common tasks
+## Key patterns
+
+**Backend tests without Postgres** — `conftest.py` creates a SQLite in-memory engine and overrides the `get_db` dependency on the FastAPI app. HTTP-level calls to external APIs are mocked with respx.
+
+**DB migrations on deploy** — `prestart` service runs before the backend starts. It retries `SELECT 1` with tenacity until Postgres accepts connections, then runs `alembic upgrade head`.
+
+**No URL baked into the frontend build** — the JS bundle uses relative `/api` paths. nginx resolves the backend address at container start via `NGINX_BACKEND_URL` (default `http://backend:8000`). For local dev, Vite proxies `/api` using `BACKEND_URL` from `.env`.
+
+**Adding a new route** — create `backend/src/api/routes/foo.py`, include the router in `main.py`, add a SQLModel model to `models/` if needed, import it in `alembic/env.py`, run `alembic revision --autogenerate`.
+
+## Common commands
 
 ```bash
-# Run backend tests (no Postgres needed — uses SQLite in-memory)
+# Backend tests (no Postgres needed)
 cd backend && uv run pytest tests/ -v
 
-# Run frontend tests
+# Frontend tests
 cd frontend && npm test
 
-# Generate a new Alembic migration after changing models
+# New Alembic migration
 uv run alembic revision --autogenerate -m "describe change"
 uv run alembic upgrade head
 
-# Lint
+# Lint / format
 uv run ruff check backend/
 uv run ruff format backend/
-
-# Rebuild just the backend container
-docker compose build backend
 ```
-
-## API
-
-```
-GET /api/v1/weather?lat={lat}&lon={lon}
-GET /api/v1/weather/history
-```
-
-| Parameter | Type | Constraints |
-|---|---|---|
-| `lat` | float | -90 … 90 |
-| `lon` | float | -180 … 180 |
-
-**200 response:**
-```json
-{
-  "city": "Berlin",
-  "country": "DE",
-  "condition": "Scattered Clouds",
-  "icon": "03d",
-  "temp_c": 14.2,
-  "feels_like_c": 13.1,
-  "temp_min_c": 11.0,
-  "temp_max_c": 16.5,
-  "humidity": 72,
-  "wind_kph": 18.0,
-  "sunrise": 1716864240,
-  "sunset": 1716921660
-}
-```
-
-`/weather/history` returns all rows from the `weather_fetch` table ordered by `fetched_at` desc (city, country, condition, icon, temp_c, fetched_at).
-
-Interactive docs: <http://localhost:8000/docs>
 
 ## License
 
