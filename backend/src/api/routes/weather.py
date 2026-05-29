@@ -13,6 +13,12 @@ router = APIRouter()
 
 
 class WeatherResponse(BaseModel):
+    """Current weather conditions returned by the /weather endpoint.
+
+    Temperature fields are in Celsius, wind speed in km/h, and sunrise/sunset
+    are Unix timestamps (UTC).
+    """
+
     city: str
     country: str
     condition: str
