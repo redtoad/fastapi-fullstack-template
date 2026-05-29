@@ -17,3 +17,8 @@ app.add_middleware(
 )
 
 app.include_router(weather_router, prefix=settings.API_V1_STR)
+
+
+@app.get("/health", include_in_schema=False)
+def health() -> dict:
+    return {"status": "ok"}
