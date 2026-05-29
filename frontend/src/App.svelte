@@ -1,7 +1,7 @@
 <script>
   import { onMount } from 'svelte';
 
-  const API_BASE = import.meta.env.BACKEND_URL;
+  const API_BASE = '';
 
   let phase = 'locating'; // 'locating' | 'fetching' | 'data' | 'error'
   let weather = null;

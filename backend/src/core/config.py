@@ -14,8 +14,6 @@ class Settings(BaseSettings):
 
     # URL prefix for all API routes
     API_V1_STR: str = "/api/v1"
-    # allowed CORS origin for the Svelte frontend
-    FRONTEND_URL: str = "http://localhost:3000"
 
     # PostgreSQL connection
     POSTGRES_HOST: str

@@ -20,8 +20,6 @@ services:
       dockerfile: backend/Dockerfile
     command: bash scripts/prestart.sh
     env_file: .env
-    environment:
-      FRONTEND_URL: "http://localhost"
     depends_on:
       db:
         condition: service_healthy
@@ -33,9 +31,6 @@ services:
     ports:
       - "8000:8000"
     env_file: .env
-    environment:
-      # for CORS headers
-      FRONTEND_URL: "http://localhost"
     depends_on:
       db:
         condition: service_healthy
@@ -56,10 +51,10 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-      args:
-        BACKEND_URL: "http://localhost:8000"
     ports:
       - "80:80"
+    # NGINX_BACKEND_URL defaults to http://backend:8000 in the image.
+    # Override here only if the backend is reachable under a different name.
     depends_on:
       backend:
         condition: service_healthy

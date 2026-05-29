@@ -9,6 +9,14 @@ export default defineConfig({
   plugins: [svelte()],
   envDir: '../',
   envPrefix: ['VITE_', 'BACKEND_'],
+  server: {
+    proxy: {
+      '/api': {
+        target: process.env.BACKEND_URL ?? 'http://localhost:8000',
+        changeOrigin: true,
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     globals: true,
