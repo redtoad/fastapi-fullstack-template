@@ -1,6 +1,8 @@
+
 # FastAPI Fullstack Template
 
 A minimal fullstack weather app: a Svelte 5 frontend sends the user's GPS location to a FastAPI backend, which proxies OpenWeatherMap and persists the last fetch per city in PostgreSQL.
+![](screenshot.png)
 
 ## Architecture
 
@@ -9,14 +11,14 @@ A minimal fullstack weather app: a Svelte 5 frontend sends the user's GPS locati
 │ Browser                                                        │
 │                                                                │
 │  ┌─────────────────────────────────────────────────────────┐   │
-│  │ Svelte 5 SPA  (nginx :80 in Docker, :5173 locally)      │   │
+│  │ Svelte 5 SPA  (nginx :8080 in Docker, :5173 locally)     │   │
 │  │                                                         │   │
 │  │  1. navigator.geolocation.getCurrentPosition()          │   │
 │  │  2. GET /api/v1/weather?lat=…&lon=…                     │   │
 │  │  3. Render weather card (or error state + retry)        │   │
 │  └──────────────────────────┬──────────────────────────────┘   │
 └─────────────────────────────│──────────────────────────────────┘
-                              │ HTTP (BACKEND_URL)
+                              │ HTTP  (/api proxied by nginx)
                               ▼
 ┌────────────────────────────────────────────────────────────────┐
 │ FastAPI  (uvicorn :8000)                                       │
@@ -90,8 +92,7 @@ POSTGRES_PASSWORD=postgres       # must be non-empty — Postgres refuses to sta
 POSTGRES_DB=app
 OPENWEATHERMAP_API_KEY=<your key>   # https://openweathermap.org/appid
 OPENAI_API_KEY=<your key>           # reserved for future use
-FRONTEND_URL=http://localhost:5173
-BACKEND_URL=http://localhost:8000
+BACKEND_URL=http://localhost:8000   # used by Vite dev server proxy (local dev only)
 ```
 
 ### 2a. Run with Docker Compose (recommended)
@@ -104,9 +105,9 @@ This starts four services in order:
 1. **db** — PostgreSQL (waits for healthy)
 2. **prestart** — waits for DB, runs `alembic upgrade head`
 3. **backend** — FastAPI on port 8000 (waits for prestart to complete)
-4. **frontend** — nginx serving the Svelte build on port 80
+4. **frontend** — nginx on port 8080; proxies `/api` to the backend internally
 
-Open <http://localhost> — allow location access when prompted.
+Open <http://localhost:8080> — allow location access when prompted.
 
 For backend hot-reload during development, use:
 
@@ -197,6 +198,7 @@ docker compose build backend
 
 ```
 GET /api/v1/weather?lat={lat}&lon={lon}
+GET /api/v1/weather/history
 ```
 
 | Parameter | Type | Constraints |
@@ -222,7 +224,9 @@ GET /api/v1/weather?lat={lat}&lon={lon}
 }
 ```
 
-Interactive docs: <http://localhost:8000/api/v1/openapi.json> (or `/docs` for Swagger UI).
+`/weather/history` returns all rows from the `weather_fetch` table ordered by `fetched_at` desc (city, country, condition, icon, temp_c, fetched_at).
+
+Interactive docs: <http://localhost:8000/docs>
 
 ## License
 

@@ -12,7 +12,7 @@ npm install
 npm run dev
 ```
 
-App starts at <http://localhost:5173>. The backend must be running separately (see backend README or use `docker compose`).
+App starts at <http://localhost:5173>. The Vite dev server proxies `/api` to `BACKEND_URL`. The backend must be running separately (see backend README or use `docker compose up db backend -d`).
 
 ## Testing
 
@@ -29,18 +29,20 @@ Tests use Vitest + @testing-library/svelte with jsdom. `navigator.geolocation` a
 npm run build      # output in dist/
 ```
 
-`BACKEND_URL` is read from `../.env` at build time and baked into the JS bundle by Vite. When building the Docker image, pass it as a build arg:
+The JS bundle uses relative `/api` paths — no backend URL is baked in at build time. In production the nginx container proxies `/api` to the backend.
+
+The Docker image defaults to proxying to `http://backend:8000` (the Docker Compose service name). Override at container start if needed:
 
 ```bash
-docker build --build-arg BACKEND_URL=https://api.example.com -f Dockerfile .
+docker run -e NGINX_BACKEND_URL=http://my-backend:8000 -p 8080:8080 frontend
 ```
 
 ## Environment variables
 
-All env vars live in the repo-root `.env`. Vite exposes variables prefixed with `VITE_` or `BACKEND_` to the browser. Only `BACKEND_URL` is currently used:
+`BACKEND_URL` in the repo-root `.env` is used only by the **Vite dev server** to proxy `/api` requests locally. It is not baked into the production bundle.
 
 ```bash
-BACKEND_URL=http://localhost:8000   # base URL for API calls
+BACKEND_URL=http://localhost:8000   # Vite dev proxy target (local dev only)
 ```
 
 ## Source layout
