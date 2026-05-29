@@ -23,7 +23,7 @@ class WeatherFetch(SQLModel, table=True):
     country: str = Field(primary_key=True)
     # weather description, title-cased
     condition: str
-    # OWM icon code for the current weather condition
+    # OWM icon code — https://openweathermap.org/weather-conditions#Icon-list
     icon: str
     # current temperature in °C
     temp_c: float

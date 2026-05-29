@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: SecretStr
     # override to point at a local proxy or WebUI
     OPENAI_API_BASEURL: str = "https://api.openai.com/v1/models"
-    # free tier at openweathermap.org/appid
+    # free tier API key — register at https://openweathermap.org/appid
     OPENWEATHERMAP_API_KEY: SecretStr
 
 

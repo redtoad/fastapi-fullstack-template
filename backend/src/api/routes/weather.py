@@ -25,7 +25,8 @@ class WeatherResponse(BaseModel):
     country: str
     # weather description, title-cased, e.g. "Scattered Clouds"
     condition: str
-    # OWM icon code; render via openweathermap.org/img/wn/{icon}@2x.png
+    # OWM icon code; render via https://openweathermap.org/img/wn/{icon}@2x.png
+    # icon list: https://openweathermap.org/weather-conditions#Icon-list
     icon: str
     # current temperature in °C
     temp_c: float
@@ -51,6 +52,7 @@ async def get_weather(
     lon: Annotated[float, Query(ge=-180, le=180)],
     session: SessionDep,
 ) -> WeatherResponse:
+    # OWM Current Weather API: https://openweathermap.org/current
     url = "https://api.openweathermap.org/data/2.5/weather"
     params = {
         "lat": lat,
